@@ -189,7 +189,8 @@ export class Game {
     const cradle = 152 - 235 * Math.tan(Math.asin(air.uMoonDir.value.y));
     camera.position.set(look.x + Math.sin(angle) * far, 58 + (cradle - 58) * smooth, look.z + Math.cos(angle) * far);
     camera.up.set(0, 1, 0);
-    camera.lookAt(look.x, 74 + smooth * 40, look.z);
+    // The hand slides to the right of the frame, clear of the closing words.
+    camera.lookAt(look.x - 62 * smooth, 74 + smooth * 40, look.z);
     camera.fov = 54;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
@@ -211,10 +212,17 @@ export class Game {
     }
   }
 
-  /** Leave the ending and go on sailing. */
+  /** Leave the ending and go on sailing, looking back over the whole sea from the foot of the hand. */
   carryOn() {
+    const { camera, keeper } = this.traveller;
+    const { cleat } = this.quest;
     this.finale = null;
-    this.traveller.camera.fresh = true;
+    this.line.strain = 0;
+    keeper.place(cleat.x + 14.8, cleat.z - 4.8, Math.PI);
+    keeper.at.y = cleat.y;
+    camera.yaw = Math.PI;
+    camera.pitch = 0.12;
+    camera.fresh = true;
     this.quest.setTarget(null);
   }
 }

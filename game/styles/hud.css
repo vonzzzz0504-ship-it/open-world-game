@@ -47,7 +47,7 @@
 #news h2 { font-size: 46px; }
 #news p { margin-top: 6px; font-size: 25px; font-weight: 700; }
 
-#speech { left: 50%; bottom: 132px; width: 620px; margin-left: -310px; padding: 14px 22px 16px; }
+#speech { left: 50%; bottom: 26px; width: 620px; margin-left: -310px; padding: 14px 22px 16px; }
 #speech h2 { font-size: 21px; color: var(--coral); }
 #speech p { margin-top: 4px; font-size: 25px; }
 #speech small { display: block; margin-top: 4px; font-size: 18px; text-align: right; }

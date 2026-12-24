@@ -2,6 +2,8 @@
 // or, where a page may not lock it, by dragging to look.
 import { CAMERA } from '../config.js';
 
+/** Browsers report one false leap of the mouse as the pointer locks; motion this soon after is not the player's. */
+const LOCK_SETTLES = 120;
 const STOPPED = new Set(['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 export class Input {
@@ -14,6 +16,7 @@ export class Input {
     this.lookY = 0;
     this.active = false;
     this.canLock = true;
+    this.lockedAt = -Infinity;
     window.addEventListener('keydown', (event) => {
       if (this.active && STOPPED.has(event.code)) event.preventDefault();
       if (!event.repeat) this.pressed.add(event.code);
@@ -23,6 +26,7 @@ export class Input {
     window.addEventListener('blur', () => this.release());
     window.addEventListener('mousemove', (event) => {
       if (!this.active || !(this.locked || this.mouse.size)) return;
+      if (event.timeStamp - this.lockedAt < LOCK_SETTLES) return;
       this.lookX += event.movementX;
       this.lookY += event.movementY;
     });
@@ -33,6 +37,7 @@ export class Input {
     });
     window.addEventListener('mouseup', (event) => this.mouse.delete(event.button));
     window.addEventListener('contextmenu', (event) => event.preventDefault());
+    document.addEventListener('pointerlockchange', (event) => { this.lockedAt = event.timeStamp; });
     document.addEventListener('pointerlockerror', () => { this.canLock = false; });
   }
 
@@ -41,6 +46,7 @@ export class Input {
   }
 
   lock() {
+    this.lockedAt = performance.now();
     try {
       this.canvas.requestPointerLock()?.catch?.(() => { this.canLock = false; });
     } catch {

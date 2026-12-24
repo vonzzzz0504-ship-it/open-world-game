@@ -122,7 +122,7 @@ export class Hud {
 
   updatePrompt(state) {
     const slip = byId('prompt');
-    slip.hidden = !state.prompt;
+    slip.hidden = !state.prompt || this.speechClock > 0;
     if (state.prompt) {
       say(byId('prompt-key'), state.prompt.key);
       say(byId('prompt-text'), state.prompt.text);

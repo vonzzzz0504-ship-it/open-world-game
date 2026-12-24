@@ -43,8 +43,10 @@ vec3 moonFace(vec2 p) {
 /** Long flat clouds with one hard edge, lit from the moon's side. */
 vec4 cloudBank(vec3 dir) {
   float h = dir.y;
-  vec2 p = vec2(atan(dir.x, -dir.z) * 1.9 + uTime * 0.0012, h * 7.5);
-  float shape = texture2D(uNoise, p * vec2(0.11, 0.17) + 0.13).b * 0.62 + texture2D(uNoise, p * vec2(0.31, 0.5)).r * 0.38;
+  // Whole turns of the noise go once round the sky, so the banks meet themselves in the south.
+  float round = atan(dir.x, -dir.z) / 6.2831853;
+  float drift = uTime * 0.00013;
+  float shape = textureLod(uNoise, vec2(round + drift, h * 1.275) + 0.13, 0.0).b * 0.62 + textureLod(uNoise, vec2(round * 4.0 + drift * 2.8, h * 3.75), 0.0).r * 0.38;
   float band = smoothstep(0.02, 0.09, h) * smoothstep(0.62, 0.2, h);
   float body = smoothstep(0.56, 0.585, shape * (0.62 + 0.5 * band));
   float core = smoothstep(0.64, 0.665, shape * (0.62 + 0.5 * band));

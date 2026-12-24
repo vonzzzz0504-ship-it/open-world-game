@@ -1,0 +1,15 @@
+{
+  "name": "moontow",
+  "version": "1.0.0",
+  "description": "Moontow: an open world game where you haul the moon and the sea follows.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "play": "node tools/serve.ts",
+    "test": "node tools/play-through.mjs",
+    "shots": "node tools/take-screenshots.mjs",
+    "hand-in": "node main.ts"
+  }
+}

@@ -1,0 +1,40 @@
+/* Full sheets: the title, the pause page, the ending and the chart table. */
+#title { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding: 0 64px 58px; color: #fff6de; background: linear-gradient(90deg, rgba(26, 29, 62, .78), rgba(26, 29, 62, .3) 55%, rgba(26, 29, 62, 0) 78%); }
+#title-words { width: 640px; }
+#title-name { font-size: 124px; line-height: .95; letter-spacing: -.02em; }
+#title-tag { margin-top: 10px; font: 400 32px/1.15 "Young Serif", Georgia, serif; color: var(--gold); }
+#title-text { margin-top: 18px; font-size: 24px; }
+#title-text p { margin-top: 5px; }
+#title-buttons { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 26px; min-height: 54px; }
+#title-load { position: relative; width: 420px; margin-top: 26px; padding: 9px 16px 11px; overflow: hidden; border: 3px solid #fff6de; border-radius: 12px; }
+#title-bar { position: absolute; inset: 0 auto 0 0; width: 0; background: rgba(255, 198, 90, .45); }
+#title-step { position: relative; }
+#title-keys { flex: none; padding: 16px 20px 18px; border: 3px solid var(--ink); border-radius: 14px; background: rgba(251, 238, 210, .95); color: var(--ink); }
+#title-keys p { display: flex; align-items: center; gap: 12px; margin-top: 7px; }
+#title-keys p:first-child { margin-top: 0; }
+#title-keys span:first-child { display: flex; gap: 5px; width: 152px; }
+#title.plain { background: rgba(26, 29, 62, .62); }
+
+#chart { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 30px; background: rgba(26, 29, 62, .8); }
+#chart-sheet { flex: none; border: 4px solid var(--ink); outline: 11px solid var(--paper); border-radius: 3px; box-shadow: 0 14px 50px rgba(0, 0, 0, .5); cursor: crosshair; }
+#chart aside { width: 396px; padding: 16px 20px 18px; border: 3px solid var(--ink); border-radius: 14px; background: var(--paper); }
+#chart aside h1 { font-size: 27px; }
+.aside-note { margin: 6px 0 8px; font-size: 18px; }
+.stop { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 4px; padding: 2px 10px 3px; border-width: 2px; border-color: rgba(34, 38, 74, .3); border-radius: 10px; background: transparent; font-weight: 500; text-align: left; }
+.stop:hover { background: #fff8e6; }
+.stop strong { display: block; font: 400 21px/1.1 "Young Serif", Georgia, serif; }
+.stop span { display: flex; flex: 1; align-items: baseline; justify-content: space-between; gap: 8px; }
+.stop small { font-size: 18px; white-space: nowrap; }
+.stop.lit { background: #ffe5a8; }
+.stop.chosen { border: 3px solid var(--coral); }
+#chart-note { margin: 11px 0; }
+#chart-note p:first-child { font: 400 22px/1.2 "Young Serif", Georgia, serif; }
+#chart-note .way { margin-top: 5px; background: #fff8e6; }
+#chart-close { width: 100%; }
+
+@media (max-width: 1100px), (max-height: 740px) {
+  #title-name { font-size: 88px; }
+  #title-keys { display: none; }
+  .stop small { display: none; }
+  .aside-note { display: none; }
+}

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moontow</title>
+  <meta name="description" content="Haul the moon and the sea follows. An open world of islands you walk at ebb and sail at flood.">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/hud.css">
+  <link rel="stylesheet" href="styles/sheets.css">
+</head>
+<body>
+  <canvas id="stage" aria-label="The world of Moontow"></canvas>
+
+  <!-- Drawn over the world while you play. -->
+  <main id="hud" hidden>
+    <section id="task" class="slip">
+      <h2 id="task-title"></h2>
+      <canvas id="task-lamps"></canvas>
+      <h1 id="task-place"></h1>
+      <p id="task-hint"></p>
+      <p id="way-ebb" class="way ebb"><span>On foot at ebb</span><b></b></p>
+      <p id="way-flood" class="way flood"><span>Sailing at flood</span><b></b></p>
+    </section>
+
+    <canvas id="compass"></canvas>
+
+    <section id="tide">
+      <canvas id="gauge"></canvas>
+      <strong id="tide-name"></strong>
+      <span id="tide-note"></span>
+    </section>
+
+    <section id="purse" class="slip">
+      <b id="glass-count"></b><span>sea-glass</span>
+      <small id="glass-next"></small>
+    </section>
+
+    <canvas id="minimap"></canvas>
+    <section id="keys"></section>
+
+    <section id="news" aria-live="polite">
+      <h2 id="news-title"></h2>
+      <p id="news-text"></p>
+    </section>
+
+    <section id="speech" class="slip" hidden>
+      <h2 id="speech-name"></h2>
+      <p id="speech-line"></p>
+      <small id="speech-more">F to hear more</small>
+    </section>
+
+    <section id="prompt" class="slip" hidden>
+      <i id="prompt-fill"></i><kbd id="prompt-key"></kbd><span id="prompt-text"></span>
+    </section>
+  </main>
+
+  <!-- The chart table (M). -->
+  <section id="chart" hidden>
+    <canvas id="chart-sheet"></canvas>
+    <aside>
+      <h1>The sea of Tetherholm</h1>
+      <p class="aside-note">Hold <kbd>Q</kbd> or <kbd>E</kbd> and watch the roads come and go.</p>
+      <div id="chart-list"></div>
+      <div id="chart-note"></div>
+      <button id="chart-close" type="button">Back to the world (M)</button>
+    </aside>
+  </section>
+
+  <!-- Title, pause and ending share one sheet. -->
+  <section id="title">
+    <div id="title-words">
+      <h1 id="title-name">Moontow</h1>
+      <p id="title-tag">Haul the moon. Move the sea.</p>
+      <div id="title-text"></div>
+      <div id="title-buttons"></div>
+      <p id="title-load"><i id="title-bar"></i><span id="title-step">Waking the tide</span></p>
+    </div>
+    <div id="title-keys"></div>
+  </section>
+
+  <noscript>Moontow needs JavaScript and WebGL 2 to run.</noscript>
+  <script src="src/openedAsFile.js"></script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -2,15 +2,17 @@
 // it for a few seconds with real wishes, and leaves the last frame standing.
 const REST = { x: 0, y: 0, run: false, jump: false, hold: false, act: false, acting: false, haul: 0, lookX: 0, lookY: 0 };
 
+const STEP = 1 / 30;
+
 const SCENES = {
   /** At ebb on the sand road, leaning on the rope: the moon comes down behind the Needle's Eye. */
   haul({ game }) {
     game.line.level = -4.9;
-    game.traveller.keeper.place(-128, 92, 0);
+    game.traveller.keeper.place(-119.4, 97, -1.2);
     game.quest.lamps.find('candle').lit = true;
     [2, 5, 11].forEach((id) => game.quest.glass.found.add(id));
     game.quest.setTarget('eye');
-    return { seconds: 1.5, wish: { ...REST, haul: -1 }, yaw: 0.17, pitch: 0.12 };
+    return { walk: { ...REST, x: -1, y: 0.25 }, seconds: 1.9, wish: { ...REST, haul: -1 }, yaw: 0.17, pitch: 0.12 };
   },
   /** At flood under sail, bound for the drowned town with the Stone Organ beyond. */
   sail({ game }) {
@@ -54,13 +56,16 @@ export async function setScene(name, { game, world, sheet, stage }) {
   traveller.camera.yaw = scene.yaw;
   traveller.camera.pitch = scene.pitch;
   traveller.camera.fresh = true;
-  game.input.read = () => ({ ...scene.wish });
   world.gather(traveller.at);
-  const step = 1 / 30;
-  for (let t = 0; t < scene.seconds; t += step) {
-    game.step(step);
-    traveller.camera.idle = 0;
-  }
+  const spend = (wish, seconds) => {
+    game.input.read = () => ({ ...wish });
+    for (let t = 0; t < seconds; t += STEP) {
+      game.step(STEP);
+      traveller.camera.idle = 0;
+    }
+  };
+  if (scene.walk) spend(scene.walk, 1.8);
+  spend(scene.wish, scene.seconds);
   if (scene.chart) {
     game.table.show(true);
     game.hud.show(false);

@@ -2,6 +2,7 @@
 // getting aboard, leaping off, whistling for the boat and leaning on the moon-rope are decided.
 import * as THREE from '../../vendor/three.module.min.js';
 import { BOAT, FOOT, KITE } from '../config.js';
+import { Footprints } from '../effects/footprints.js';
 import { Wake } from '../effects/wake.js';
 import { MoonRope } from '../tide/moonRope.js';
 import { BERTH, START } from '../world/atlas.js';
@@ -20,6 +21,7 @@ export class Traveller {
     this.boat = new Boat(world.field, world.footing, world.landmarks.materials);
     this.camera = new FollowCamera(world.stage.camera, world.footing);
     this.wake = new Wake();
+    this.prints = new Footprints();
     this.rope = new MoonRope('#fff0c4', 0.07);
     this.aboard = false;
     this.lastStep = 0;
@@ -27,7 +29,7 @@ export class Traveller {
     this.move = { x: 0, z: 0 };
     this.notes = [];
     this.keeper.addTo(world.scene);
-    world.scene.add(this.boat.root, this.wake.mesh, this.rope.mesh);
+    world.scene.add(this.boat.root, this.wake.mesh, this.prints.mesh, this.rope.mesh);
     this.start();
   }
 
@@ -165,12 +167,14 @@ export class Traveller {
       if (event === 'bump') camera.jolt = 0.8;
       if (event === 'ground' && this.aboard) this.notes.push(['Aground', 'Let the moon climb (E) and the sea will lift her.']);
     }
-    // Feet: one sound and a little sand or water for each step.
+    // Feet: one sound, a print and a little sand or water for each step.
+    this.prints.update();
     const step = Math.floor(keeper.figure.phase / Math.PI);
     if (!this.aboard && keeper.mode === 'foot' && keeper.grounded && keeper.speed > 1.5 && step !== this.lastStep) {
       const wet = sea - keeper.at.y > 0.08;
       const sand = keeper.at.y < 1.5;
       sound.play(wet ? 'wade' : sand ? 'sand' : 'step');
+      if (sand && !wet && keeper.at.y - this.world.field.height(keeper.at.x, keeper.at.z) < 0.1) this.prints.press(keeper.at.x, keeper.at.z, keeper.heading, this.world.field);
       if (wet) this.burst(keeper.at.x, sea, keeper.at.z, 5, { up: 2.4, spread: 1.6, size: 0.16, life: 0.5 });
       else if (keeper.speed > 7) this.world.spray.burst(keeper.at.x, keeper.at.y + 0.08, keeper.at.z, 2, { color: sand ? '#f4dcae' : '#d9cf96', size: 0.26, spread: 0.7, up: 0.8, fall: 1.5, life: 0.45, grow: 0.7, alpha: 0.5 });
     }

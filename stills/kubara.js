@@ -239,6 +239,7 @@ function hangingLantern() {
   for (const [y, r] of [[-1, 1.5], [-2, 3], [-3, 4.6], [-12, 3.6], [-13, 2]]) l.disc(0, y, 0, r, 0x7c4468);
   for (let y = -11; y < -3; y += 1) l.disc(0, y, 0, y === -11 || y === -4 ? 3.6 : 4.4, (i, k) => (i === 0 || k === 0 || y === -8 ? 0xe0784a : LAMP), 1.8);
   l.box(0, -18, 0, 1, 5, 1, 0xf0665f);
+  l.box(0, 0, 0, 1, 90, 1, 0x6b4060);
   return l;
 }
 
@@ -294,7 +295,6 @@ export function build() {
     for (let i = 0; i < r * 4; i += 1) { const a = random() * 6.28; const q = r * (0.6 + random() * 0.38); frame.box(x + Math.cos(a) * q, y - 1 - Math.floor(random() * 2), z + Math.sin(a) * q, 1, 2, 1, LEAVES[0][0]); }
   }
   for (const [x, z, long] of [[5, 31, 7], [8, 33, 13]]) {
-    frame.box(x, 65 - long, z, 1, long + 1, 1, 0x3c2a45);
     const lantern = hangingLantern().mesh(0.09, STONE);
     lantern.position.set(x / 2 + 0.25, (65 - long) / 2, z / 2 + 0.25);
     scene.add(lantern);

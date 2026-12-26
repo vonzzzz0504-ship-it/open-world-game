@@ -101,8 +101,10 @@ function player(parent, x, y, z, { color, trim = CREAM, hat, turn = 0, size = 1,
   put(head, loop(0.11, 0.026, Math.PI), INK, 0, -0.1, 0.62).rotation.z = Math.PI;
   for (const [hx, hy, hz] of hands) put(it, ball(0.2), trim, hx, hy, hz);
   if (hat === 'caping') {
-    put(head, new THREE.LatheGeometry([[1.02, 0.2], [1.05, 0.24], [0.6, 0.55], [0.12, 0.86], [0, 0.88]].map((p) => new THREE.Vector2(...p)), 48), 0xf0bd62, 0, 0.02, 0, { side: THREE.DoubleSide, roughness: 0.6, clearcoat: 0 });
-    for (const [r, h] of [[0.84, 0.4], [0.5, 0.63]]) put(head, loop(r, 0.022), 0xc98a35, 0, h, 0).rotation.x = Math.PI / 2;
+    const brim = group(head, 0, 0.2, -0.12);
+    brim.rotation.x = -0.3;
+    put(brim, new THREE.LatheGeometry([[1.02, 0.2], [1.05, 0.24], [0.6, 0.55], [0.12, 0.86], [0, 0.88]].map((p) => new THREE.Vector2(...p)), 48), 0xf0bd62, 0, 0.02, 0, { side: THREE.DoubleSide, roughness: 0.6, clearcoat: 0 });
+    for (const [r, h] of [[0.84, 0.4], [0.5, 0.63]]) put(brim, loop(r, 0.022), 0xc98a35, 0, h, 0).rotation.x = Math.PI / 2;
   } else if (hat === 'propeller') {
     put(head, new THREE.SphereGeometry(0.67, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), color, 0, 0.04, 0, { side: THREE.DoubleSide });
     put(head, rod(0.04, 0.3), INK, 0, 0.8, 0);

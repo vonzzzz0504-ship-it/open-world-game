@@ -1,10 +1,11 @@
-// Shoots a still as pixel art: three.js light picks a step on a hand-made colour ramp, on a grid of 4 px squares, with dark outlines.
+// Shoots a still as pixel art: three.js light picks a step on a hand-made colour ramp, on a grid of 3 px squares, with dark outlines.
 import * as THREE from '../game/vendor/three.module.min.js';
 import { hazed } from './studio.js';
 
-export const PIXEL = 4;
+export const PIXEL = 3;
+const SHADES = 7;
 
-/** Six colours a material can show, from its outline to its highlight. */
+/** An outline colour, then five colours from shadow to highlight. The shot blends them into SHADES steps. */
 export const RAMPS = {
   cream: ['#3a2118', '#94603f', '#cf9f68', '#efcf97', '#fdebc4', '#fffdf0'],
   red: ['#2e0a16', '#6d1526', '#a32335', '#d13c46', '#f0706a', '#ffc0ae'],
@@ -23,10 +24,11 @@ export const RAMPS = {
   wood: ['#1a0b16', '#3f1f2c', '#63313a', '#8a4a48', '#b06a58', '#d99a76'],
   wall: ['#120d28', '#1a1436', '#241b47', '#302359', '#40306f', '#574190'],
   glow: ['#5a1208', '#c43a10', '#ff7a18', '#ffb52e', '#ffe571', '#fffbe0'],
-  steam: ['#4b4870', '#6a6792', '#8d8bb3', '#b3b2d2', '#d9d9ee', '#ffffff'],
+  leaf: ['#061a1c', '#0f3a34', '#1a5c4a', '#2f8059', '#5dab6c', '#b3e08f'],
+  steam: ['#6f6d9c', '#6a6792', '#8d8bb3', '#b3b2d2', '#d9d9ee', '#ffffff'],
 };
 const NAMES = Object.keys(RAMPS);
-export const GRAIN = { none: 0, speckle: 1, streak: 2 };
+export const GRAIN = { none: 0, speckle: 1, streak: 2, hatch: 3, mottle: 4 };
 
 const facts = new THREE.ShaderMaterial({
   glslVersion: THREE.GLSL3, side: THREE.DoubleSide,
@@ -117,7 +119,7 @@ const GLYPHS = {
   A: [14, 17, 17, 31, 17, 17, 17], B: [30, 17, 17, 30, 17, 17, 30], C: [14, 17, 16, 16, 16, 17, 14], E: [31, 16, 16, 30, 16, 16, 31],
   F: [31, 16, 16, 30, 16, 16, 16], G: [14, 17, 16, 23, 17, 17, 15], I: [14, 4, 4, 4, 4, 4, 14], L: [16, 16, 16, 16, 16, 16, 31],
   M: [17, 27, 21, 21, 17, 17, 17], N: [17, 25, 25, 21, 19, 19, 17], P: [30, 17, 17, 30, 16, 16, 16], R: [30, 17, 17, 30, 20, 18, 17],
-  T: [31, 4, 4, 4, 4, 4, 4], 0: [14, 17, 19, 21, 25, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14], '°': [6, 9, 9, 6, 0, 0, 0],
+  S: [15, 16, 16, 14, 1, 1, 30], T: [31, 4, 4, 4, 4, 4, 4], 0: [14, 17, 19, 21, 25, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14], '°': [6, 9, 9, 6, 0, 0, 0],
   '>': [16, 24, 28, 30, 28, 24, 16], ' ': [0, 0, 0, 0, 0, 0, 0],
 };
 
@@ -137,8 +139,10 @@ export function canvas(w, h) {
   return sheet.getContext('2d');
 }
 
-/** Draws the still: `backdrop(ink, w, h)` paints what shows past the meshes, `overlay(ink, spot)` paints labels over them. */
-export function shootPixels({ scene, camera, backdrop, overlay }) {
+/** Draws the still: `backdrop(ink, spot)` paints what shows past the meshes, `overlay(ink, spot)` paints marks over them,
+ *  and `labels(ink, spot)` writes on squares of LETTER px, which stay readable on a phone. */
+export const LETTER = 4;
+export function shootPixels({ scene, camera, backdrop, overlay, labels }) {
   const W = innerWidth;
   const H = innerHeight;
   // The grid is fixed, so a small preview shows the same squares as the full size.
@@ -164,25 +168,34 @@ export function shootPixels({ scene, camera, backdrop, overlay }) {
   renderer.render(scene, camera);
 
   const texture = (ink) => Object.assign(new THREE.CanvasTexture(ink.canvas), { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
-  const behind = canvas(w, h);
-  backdrop(behind, w, h);
-  const front = canvas(w, h);
-  overlay(front, (...p) => {
-    const v = new THREE.Vector3(...p).project(camera);
-    return [Math.round((v.x * 0.5 + 0.5) * w), Math.round((0.5 - v.y * 0.5) * h)];
+  const layer = (paint, size) => {
+    const ink = canvas(1080 / size, 1920 / size);
+    paint(ink, (...p) => {
+      const v = new THREE.Vector3(...p).project(camera);
+      return [Math.round((v.x * 0.5 + 0.5) * ink.canvas.width), Math.round((0.5 - v.y * 0.5) * ink.canvas.height)];
+    });
+    return { value: texture(ink) };
+  };
+  const ramps = canvas(SHADES + 1, NAMES.length);
+  NAMES.forEach((name, row) => {
+    const [edge, ...tones] = RAMPS[name].map((color) => new THREE.Color().setStyle(color, THREE.LinearSRGBColorSpace));
+    for (let i = 0; i <= SHADES; i += 1) {
+      const t = ((i - 1) / (SHADES - 1)) * (tones.length - 1);
+      const color = i ? tones[Math.floor(t)].clone().lerp(tones[Math.min(Math.floor(t) + 1, tones.length - 1)], t % 1) : edge;
+      ramps.fillStyle = `#${color.getHexString(THREE.LinearSRGBColorSpace)}`;
+      ramps.fillRect(i, row, 1, 1);
+    }
   });
-  const ramps = canvas(6, NAMES.length);
-  NAMES.forEach((name, row) => RAMPS[name].forEach((color, i) => { ramps.fillStyle = color; ramps.fillRect(i, row, 1, 1); }));
 
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: {
       light: { value: light.texture }, look: { value: info.textures[0] }, place: { value: info.textures[1] },
-      ramps: { value: texture(ramps) }, behind: { value: texture(behind) }, front: { value: texture(front) }, rows: { value: NAMES.length },
+      ramps: { value: texture(ramps) }, rows: { value: NAMES.length }, behind: layer(backdrop, PIXEL), front: layer(overlay, PIXEL), words: layer(labels, LETTER),
     },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `uniform sampler2D light, look, place, ramps, behind, front; uniform float rows; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D light, look, place, ramps, behind, front, words; uniform float rows; varying vec2 vUv;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      vec3 shade(float row, float i) { return texture2D(ramps, vec2((i + 0.5) / 6.0, 1.0 - (row - 0.5) / rows)).rgb; }
+      vec3 shade(float row, float i) { return texture2D(ramps, vec2((i + 0.5) / ${SHADES + 1}.0, 1.0 - (row - 0.5) / rows)).rgb; }
       void main() {
         ivec2 size = textureSize(look, 0);
         ivec2 at = ivec2(vUv * vec2(size));
@@ -191,11 +204,29 @@ export function shootPixels({ scene, camera, backdrop, overlay }) {
         float far = here.a > 0.0 ? spot.x : 1e5;
         vec3 c = texture2D(behind, vUv).rgb;
         if (here.a > 0.0) {
-          float l = texelFetch(light, at, 0).r;
+          float l = here.y > 0.0 ? 0.07 + (here.y - 1.0) * 0.215 : texelFetch(light, at, 0).r;
+          // shortcut: grain sits on the screen, not on the part. Move it to object space before the camera moves.
           vec2 px = vec2(at);
-          if (here.z > 1.5) l += (hash(vec2(floor(px.x / 9.0 + hash(vec2(px.y, 3.0)) * 9.0), px.y)) - 0.5) * 0.17;
-          else if (here.z > 0.5) l += (step(0.93, hash(px)) - step(hash(floor(px / 2.0) + 7.0), 0.06)) * 0.17;
-          c = shade(here.x, here.y > 0.0 ? here.y : 1.0 + floor(clamp(l, 0.0, 0.999) * 5.0));
+          if (here.z > 3.5) l += (hash(floor(px / 3.0)) + hash(floor((px + 1.0) / 2.0)) - 1.0) * 0.07;
+          else if (here.z > 2.5) l -= step(mod(px.x + px.y, 9.0), 2.0) * 0.17;
+          else if (here.z > 1.5) l += (hash(vec2(floor(px.x / 13.0 + hash(vec2(px.y, 3.0)) * 9.0), px.y)) - 0.5) * 0.2;
+          else if (here.z > 0.5) l += (step(0.93, hash(px)) - step(hash(floor(px / 2.0) + 7.0), 0.06)) * 0.15;
+          // Edges facing the light catch a highlight, the others a shadow, and corners behind something nearer go dark.
+          for (int i = 0; i < 4; i++) {
+            ivec2 to = clamp(at + ivec2(i == 0 ? -1 : i == 1 ? 1 : 0, i == 2 ? 1 : i == 3 ? -1 : 0), ivec2(0), size - 1);
+            vec4 its = texelFetch(place, to, 0);
+            if (its.a == 0.0 || its.x > far + 0.06) l += i == 0 || i == 2 ? 0.11 : -0.11;
+          }
+          float hidden = 0.0;
+          for (int i = 0; i < 16; i++) {
+            float turn = float(i) * 0.785398;
+            ivec2 to = clamp(at + ivec2(round(vec2(cos(turn), sin(turn)) * (i < 8 ? 3.0 : 7.0))), ivec2(0), size - 1);
+            vec4 its = texelFetch(place, to, 0);
+            float gap = far - its.x;
+            if (its.a > 0.0 && gap > 0.05 && gap < 1.0) hidden += 1.0 - gap * 0.7;
+          }
+          l -= hidden * 0.02;
+          c = shade(here.x, 1.0 + floor(clamp(l, 0.0, 0.999) * ${SHADES}.0));
         }
         // The nearest neighbour in front of this square draws its outline here; folds of one body get a softer line.
         float line = 0.0, fold = 0.0, best = far - 0.07;
@@ -210,6 +241,8 @@ export function shootPixels({ scene, camera, backdrop, overlay }) {
         if (line > 0.0) c = shade(line, 0.0);
         else if (fold > 0.0) c = shade(fold, 1.0);
         vec4 over = texture2D(front, vUv);
+        c = mix(c, over.rgb, step(0.5, over.a));
+        over = texture2D(words, vUv);
         gl_FragColor = vec4(mix(c, over.rgb, step(0.5, over.a)), 1.0);
       }`,
   }));

@@ -7,7 +7,7 @@ const ROOT = join(import.meta.dirname, '..');
 const args = process.argv.slice(2);
 const preview = args.includes('--preview');
 const named = args.filter((arg) => !arg.startsWith('--'));
-const names = named.length ? named : ['kubara', 'taman-rakit'];
+const names = named.length ? named : ['kubara', 'taman-rakit', 'magicom'];
 const size = preview ? { width: 432, height: 768 } : { width: 1080, height: 1920 };
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

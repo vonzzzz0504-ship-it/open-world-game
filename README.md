@@ -62,7 +62,7 @@ parts are [three.js](https://threejs.org/) and two typefaces, each with its lice
 | `game/src/render` | The woodblock print look: ink lines, paper, light |
 | `game/src/ui` | Chart, compass, tide gauge and title sheet |
 | `tools` | Local server, screenshots, and a bot that sails the whole voyage |
-| `stills` | Two original still images, KUBARA and TAMAN RAKIT: `node stills/render.mjs` |
+| `stills` | Three original still images, KUBARA, TAMAN RAKIT and the pixel-art MAGICOM: `node stills/render.mjs` |
 
 ```sh
 npm test                               # the bot plays from the first step to the last knot

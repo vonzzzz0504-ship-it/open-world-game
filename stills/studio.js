@@ -206,7 +206,8 @@ async function shoot(still) {
 // Not awaited at the top level: the still imports this file, and the two would wait for each other.
 async function main() {
   const { build } = await import(`./${query.get('still')}.js`);
-  await shoot(build());
+  const still = build();
+  await (still.shoot ?? shoot)(still);
   window.stillReady = true;
 }
 main();

@@ -63,6 +63,7 @@ parts are [three.js](https://threejs.org/) and two typefaces, each with its lice
 | `game/src/ui` | Chart, compass, tide gauge and title sheet |
 | `tools` | Local server, screenshots, and a bot that sails the whole voyage |
 | `stills` | Two original still images, KUBARA and TAMAN RAKIT: `node stills/render.mjs` |
+| `stills/darah-donor` | Locked script, treatment and ten key stills for a blood donation explainer; how to render is in its `TREATMENT.md` |
 
 ```sh
 npm test                               # the bot plays from the first step to the last knot

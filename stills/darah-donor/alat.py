@@ -173,7 +173,7 @@ def group(at=(0, 0, 0), turn=(0, 0, 0), parent=None):
 
 
 def box(size, mat, at=(0, 0, 0), r=0.06, **where):
-    """A block with soft edges, centred on `at`."""
+    """A block with soft edges, centred on `at`. r=0 shades as if rounded: fine for walls, but glass turns into a mirror."""
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1)
     bmesh.ops.scale(bm, vec=size, verts=bm.verts)

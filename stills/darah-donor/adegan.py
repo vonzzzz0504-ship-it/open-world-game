@@ -106,7 +106,7 @@ def drift(haze, clear_of, count=26, near=5, far=34, seed=4):
 
 def ion(at, haze, r=0.62):
     """A calcium ion, with its symbol on the side we see."""
-    ball(r, paint("#2C7BE5", rough=0.42, rim="#9FD4FF", glow=0.25, haze=haze), at=at)
+    ball(r, detail=5, mat=paint("#2C7BE5", rough=0.42, rim="#9FD4FF", glow=0.25, haze=haze), at=at)
     words("Ca", r * 0.85, paint("#FFFFFF", glow=0.8), at=(at[0], at[1] - r * 1.04, at[2]), depth=0.01)
 
 
@@ -115,7 +115,7 @@ def citrate(at, turn, haze, s=1.0):
     g = group(at=at, turn=turn)
     g.scale = (s, s, s)
     carbon, oxygen, stick = paint("#E9A21B", rough=0.25, coat=0.8, haze=haze), paint("#FFD978", rough=0.25, coat=0.8, haze=haze), paint("#C98412", rough=0.35, haze=haze)
-    atom = lambda p, r, m: ball(r, m, at=p, parent=g, detail=3)
+    atom = lambda p, r, m: ball(r, m, at=p, parent=g, detail=5)
     core = (0, 0, -2.0)
     atom(core, 0.36, carbon)
     atom((0, 0, -1.22), 0.3, oxygen)
@@ -223,7 +223,7 @@ def kulkas():
     shell = paint("#DADEDF", rough=0.35, coat=0.3)
     dark = paint("#2A3238", rough=0.4)
     for x in (-3.55, 3.55):
-        box((0.5, 6.4, 18.6), shell, at=(x, 0, 9.7), r=0.12)
+        box((0.46, 6.3, 18.5), shell, at=(x, 0, 9.7), r=0.12)
     box((7.6, 6.4, 2.6), shell, at=(0, 0, 17.7), r=0.12)
     box((7.6, 6.4, 1.5), shell, at=(0, 0, 1.15), r=0.12)
     box((6.8, 0.3, 15), paint("#F2F5F5", rough=0.4), at=(0, 2.9, 9.2), r=0)
@@ -253,8 +253,8 @@ def kulkas():
     for x in (-3.5, 3.5):
         box((0.5, 0.3, 14.3), edge, at=(x, -3.4, 9.15), r=0.06)
     for z in (2.1, 16.2):
-        box((7.5, 0.3, 0.42), edge, at=(0, -3.4, z), r=0.06)
-    box((6.6, 0.06, 13.8), clear(0.0, body=0.015), at=(0, -3.4, 9.15), r=0)
+        box((7.4, 0.28, 0.42), edge, at=(0, -3.4, z), r=0.06)
+    box((6.6, 0.06, 13.8), clear(0.0, body=0.015), at=(0, -3.4, 9.15), r=0.01)
     tube([(-3.35, -3.55, 6.8), (-3.35, -3.95, 7.0), (-3.35, -3.95, 11.2), (-3.35, -3.55, 11.4)], 0.11, steel(), straight=True)
     camera((2.6, -29, 10.6), (0.0, 0, 9.5), lens=47, focus=(0, -2, 9), fstop=2.8)
 
@@ -310,7 +310,7 @@ def rak():
     table(4)
     shell = paint("#E1E4E3", rough=0.38, coat=0.25)
     for x in (-2.65, 2.65):
-        box((0.3, 3.6, 5.6), shell, at=(x, 0.6, 2.85), r=0.1)
+        box((0.26, 3.5, 5.5), shell, at=(x, 0.6, 2.85), r=0.1)
     box((5.6, 3.6, 1.0), shell, at=(0, 0.6, 5.5), r=0.12)
     box((5.6, 3.6, 0.5), shell, at=(0, 0.6, 0.3), r=0.1)
     box((5.2, 0.2, 5), paint("#C9CFD0", rough=0.5), at=(0, 2.2, 2.8), r=0)
@@ -360,7 +360,7 @@ def silang():
     d = group(at=(-0.72, 0.12, 0.86), turn=(10, 14, 0))
     lathe([(0.03, 0), (0.045, 0.0), (0.06, 0.5), (0.13, 0.75), (0.13, 2.2)], clear(0.0, body=0.06), parent=d)
     lathe([(0, 0.0), (0.03, 0.0), (0.045, 0.5), (0.112, 0.76), (0.112, 1.3), (0, 1.3)], blood(), parent=d)
-    lathe([(0.15, 2.05), (0.17, 2.1), (0.17, 2.3), (0.21, 2.42), (0.23, 2.8), (0.2, 3.15), (0.1, 3.32), (0, 3.36)], paint("#8E2F20", rough=0.55), parent=d)
+    lathe([(0.15, 2.05), (0.17, 2.1), (0.17, 2.3), (0.21, 2.42), (0.23, 2.8), (0.2, 3.15), (0.1, 3.32), (0, 3.36)], paint("#8E2F20", rough=0.55), sharp=0, parent=d).modifiers.new("soft", "SUBSURF").render_levels = 2
     lathe([(0, 0.0), (0.045, 0.02), (0.06, 0.06), (0.045, 0.11), (0.02, 0.16), (0, 0.18)], blood(), at=(-0.72, 0.12, 0.68))
     # Sample tubes behind.
     for x, fill in ((0.35, blood()), (0.75, FILL["plasma"]()), (1.15, blood())):

@@ -1,6 +1,6 @@
 # Treatment: Kantong Darah
 
-Gaya: Memphis Diorama (Lemo-Opuscar). Bingkai 1080×1920. Tahap ini hanya still kunci.
+Gaya: diorama mainan 3D. Benda utama dipahat di Blender (`model.py` → `model.glb`), cahaya, kamera, dan gambar oleh three.js (`studio3d.js`). Bingkai 1080×1920. Tahap ini hanya still kunci.
 
 **Logline.** Orang-orang mini mengurus segelas darah raksasa, dan tiap akalnya memunculkan masalah baru, sampai sekantong darah siap menolong beberapa orang.
 
@@ -27,7 +27,10 @@ Gaya: Memphis Diorama (Lemo-Opuscar). Bingkai 1080×1920. Tahap ini hanya still 
 | 09 | uji silang serasi | dua tetes di kartu, satu rata, satu menggumpal | hampir dari atas |
 | 10 | nolong lebih dari satu orang | kursi donor, tiga jalur ke tiga ranjang | tinggi, seluruh meja |
 
-**Beda dari gaya asli:** tepi bingkai dibuat bersih tanpa bintik semprot.
+**Riwayat gaya.** v1: Memphis Diorama, warna datar dan bergaris tepi. v2: Capt meminta animasi bergaya 3D dengan three.js, lalu menanyakan model dari Blender. Garis tepi dan bingkai kertas dibuang, diganti cahaya studio, bayangan lembut, kaca, dan plastik. File v1 tetap di `hasil/`.
 
-**Render ulang** (butuh pustaka Lemo-Opuscar di `~/lemo-opuscar`; angka = nomor still, naikkan `v1` untuk versi baru):
-`cd ~/lemo-opuscar && node core/render/still.mjs <folder ini> 1 2 3 --size 1080x1920 --out <folder hasil>`
+**Pahat ulang model:** `pip install bpy`, lalu `python model.py`.
+
+**Render ulang** (butuh pustaka Lemo-Opuscar di `~/lemo-opuscar`; angka = nomor still, simpan hasil dengan nomor versi baru):
+`cd ~/lemo-opuscar && node core/render/still.mjs <folder ini> 1 2 3 --size 1080x1920 --q samples=72 --out <folder hasil>`
+Pratinjau cepat: `samples=10`.

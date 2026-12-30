@@ -1,17 +1,19 @@
 // Props shared by the scenes: blood bags, cells, signs, furniture, workers. Units: a worker is about 2 tall.
 import * as THREE from 'three';
-import { flat, mesh, INK } from './memphis.js';
-import { person } from './people.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { paint, mesh, INK } from './studio3d.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const C = {
   yellow: '#FFD234', pink: '#FF7EB3', sky: '#5CC8FF', mint: '#5EDFB0', lilac: '#B9A0FF', peach: '#FF9C6B', cobalt: '#2F5BFF', green: '#2FCB7A',
-  blood: '#E5243F', bloodDark: '#B3122E', bloodPale: '#FF8E9B', plasma: '#FFD66B', platelet: '#FFE9A6', film: '#F1F5FF', white: '#FFFFFF', cream: '#FFF3DC', steel: '#D5DBF2',
+  blood: '#E5243F', bloodDark: '#B3122E', bloodPale: '#FF8E9B', plasma: '#FFD66B', platelet: '#FFE9A6', film: '#F1F5FF', white: '#FFFFFF', steel: '#D5DBF2',
 };
 
+const WET = [C.blood, C.bloodDark, C.plasma, C.platelet];
 const mats = new Map();
-export const M = (hex, o = {}) => {
+export const M = (hex, o = { wet: WET.includes(hex), metal: hex === C.steel }) => {
   const key = hex + JSON.stringify(o);
-  if (!mats.has(key)) mats.set(key, flat(hex, o));
+  if (!mats.has(key)) mats.set(key, paint(hex, o));
   return mats.get(key);
 };
 
@@ -23,9 +25,8 @@ export function group(parent, x = 0, y = 0, z = 0, ry = 0) {
   return g;
 }
 
-/** Marks a mesh as see-through or purely graphic: no outline and no shadow. */
+/** Marks a mesh as see-through or printed on: it casts no shadow. */
 export function ghost(m) {
-  m.userData.noOutline = true;
   m.castShadow = false;
   return m;
 }
@@ -37,9 +38,10 @@ export function roundRect(w, h, r) {
     .lineTo(-x + r, y).absarc(-x + r, y - r, r, Math.PI / 2, Math.PI).lineTo(-x, -y + r).absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5);
   return s;
 }
-const extrude = (shape, depth, bevel = 0) => new THREE.ExtrudeGeometry(shape, {
-  depth: depth - bevel * 2, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 3, curveSegments: 10,
-}).translate(0, 0, bevel - depth / 2);
+/** A shape with depth and soft edges, centred on z = 0. */
+export const extrude = (shape, depth, bevel = Math.min(0.14, depth * 0.3)) => toCreasedNormals(new THREE.ExtrudeGeometry(shape, {
+  depth: depth - bevel * 2, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 4, curveSegments: 14,
+}), 0.7).translate(0, 0, bevel - depth / 2);
 
 /** A rounded board standing up, centred on its own middle. */
 export const board = (parent, w, h, r, d, mat, x = 0, y = 0, z = 0) => mesh(extrude(roundRect(w, h, r), d), mat, x, y, z, parent);
@@ -50,7 +52,15 @@ export function slab(parent, w, d, r, h, mat, x = 0, y = 0, z = 0, hole) {
   if (hole) s.holes.push(roundRect(...hole));
   return mesh(extrude(s, h).rotateX(-Math.PI / 2).translate(0, h / 2, 0), mat, x, y, z, parent);
 }
-export const cyl = (parent, r0, r1, h, mat, x = 0, y = 0, z = 0, n = 40) => mesh(new THREE.CylinderGeometry(r0, r1, h, n).translate(0, h / 2, 0), mat, x, y, z, parent);
+/** A cylinder standing on y with soft rims; r0 is the top radius. */
+export function cyl(parent, r0, r1, h, mat, x = 0, y = 0, z = 0, n = 48) {
+  const b = Math.min(0.12, h * 0.3, r0 * 0.4, r1 * 0.4);
+  const at = (r, yy, turn, up) => Array.from({ length: 5 }, (_, i) => [r - b + Math.sin(turn + (i / 4) * Math.PI / 2) * b, yy + up * Math.cos(turn + (i / 4) * Math.PI / 2) * b]);
+  const rim = (r, yy, up) => at(r, yy, 0, up);
+  // A twin point beside each bend keeps the caps and the side flat.
+  const outline = [[0, 0], [r1 - b - 0.001, 0], ...rim(r1, b, -1), [r1 + (r0 - r1) * 0.01, b + (h - 2 * b) * 0.01], [r0 + (r1 - r0) * 0.01, h - b - (h - 2 * b) * 0.01], ...rim(r0, h - b, 1).reverse(), [r0 - b - 0.001, h], [0, h]];
+  return mesh(new THREE.LatheGeometry(outline.map(([a, c]) => new THREE.Vector2(a, c)), n), mat, x, y, z, parent);
+}
 export const ball = (parent, r, mat, x = 0, y = 0, z = 0, sy = 1) => {
   const m = mesh(new THREE.SphereGeometry(r, 28, 18), mat, x, y, z, parent);
   m.scale.y = sy;
@@ -61,7 +71,7 @@ export const tube = (parent, points, r, mat) => mesh(new THREE.TubeGeometry(new 
 export const bar = (parent, a, b, r, mat) => mesh(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(...a), new THREE.Vector3(...b)), 1, r, 10), mat, 0, 0, 0, parent);
 
 export function ground(world, hex, o) {
-  return ghost(mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), M(hex, o), 0, 0, 0, world));
+  return ghost(mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), M(hex, o), 0, 0.14, 0, world)); // hides the lower bevel of the tables
 }
 
 /** Text drawn to a texture. `lines` = [[text, px, font weight], ...], stacked and centred. */
@@ -89,9 +99,7 @@ function textTexture(lines, bg, fg, w, h) {
   return t;
 }
 export function label(parent, lines, bg, fg, w, h, x, y, z) {
-  const m = ghost(mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: textTexture(lines, bg, fg, w, h) }), x, y, z, parent));
-  m.receiveShadow = false;
-  return m;
+  return ghost(mesh(new THREE.PlaneGeometry(w, h), paint('#FFFFFF', { map: textTexture(lines, bg, fg, w, h) }), x, y, z, parent));
 }
 
 /** A sign on one post, facing +z. */
@@ -120,49 +128,48 @@ export function clock(parent, r, minutes, x, y, z, ry) {
   mesh(new THREE.CylinderGeometry(r * 0.84, r * 0.84, 0.56, 48).rotateX(Math.PI / 2), M(C.white), 0, 5 + r * 0.8, 0, g);
   const face = group(g, 0, 5 + r * 0.8, 0.3);
   const wedge = new THREE.Shape().moveTo(0, 0).absarc(0, 0, r * 0.78, Math.PI / 2, Math.PI / 2 - (minutes / 60) * Math.PI * 2, true).lineTo(0, 0);
-  ghost(mesh(new THREE.ShapeGeometry(wedge, 32), M(C.yellow, { shadow: false }), 0, 0, 0, face));
-  const hand = (turn, len) => ghost(mesh(new THREE.PlaneGeometry(0.2, len).translate(0, len / 2 - 0.1, 0), M(INK, { shadow: false }), 0, 0, 0.03, face)).rotateZ(-turn);
+  ghost(mesh(new THREE.ShapeGeometry(wedge, 32), M(C.yellow), 0, 0, 0, face));
+  const hand = (turn, len) => ghost(mesh(new THREE.PlaneGeometry(0.2, len).translate(0, len / 2 - 0.1, 0), M(INK), 0, 0, 0.03, face)).rotateZ(-turn);
   hand(0, r * 0.68);
   hand((minutes / 60) * Math.PI * 2, r * 0.68);
   for (let i = 0; i < 12; i += 1) {
     const a = (i / 12) * Math.PI * 2;
-    ghost(mesh(new THREE.CircleGeometry(0.07, 12), M(INK, { shadow: false }), Math.sin(a) * r * 0.7, Math.cos(a) * r * 0.7, 0.02, face));
+    ghost(mesh(new THREE.CircleGeometry(0.07, 12), M(INK), Math.sin(a) * r * 0.7, Math.cos(a) * r * 0.7, 0.02, face));
   }
   return g;
 }
 
-/** The slice of a rounded rectangle between heights a and b, standing on y = 0. */
-function bandShape(w, h, r, a, b) {
-  const half = (y) => {
-    const d = y < r ? r - y : y > h - r ? y - (h - r) : 0;
-    return w / 2 - r + Math.sqrt(Math.max(r * r - d * d, 0));
-  };
-  const ys = Array.from({ length: 41 }, (_, i) => a + ((b - a) * i) / 40);
-  return new THREE.Shape([...ys.map((y) => new THREE.Vector2(half(y), y)), ...ys.reverse().map((y) => new THREE.Vector2(-half(y), y))]);
+// Sculpted in Blender by model.py.
+const { scene: sculpted } = await new GLTFLoader().loadAsync('model.glb');
+/** A copy of a sculpted model. `look(kind, name)` gives the paint; the kind is the lowercase start of the part's name. */
+function sculpt(parent, name, look) {
+  const model = sculpted.getObjectByName(name).clone();
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = look(o.name.match(/^[a-z]+/)[0], o.name);
+    o.castShadow = o.receiveShadow = true;
+  });
+  parent.add(model);
+  return model;
 }
 
 /** A blood bag standing on its lower edge. `layers` = [[share of the height, colour], ...] from the bottom up. */
-export function bag(parent, { w = 5, h = 6.4, d = 1.5, layers = [[1, C.blood]], tag = 'O', tagTurn = 0, x = 0, y = 0, z = 0, ry = 0, s = 1, ports = true } = {}) {
+export function bag(parent, { w = 5, h = 6.4, d = 1.5, layers = [[1, C.blood]], tag = 'O', x = 0, y = 0, z = 0, ry = 0, s = 1, ports = true } = {}) {
   const g = group(parent, x, y, z, ry);
   g.scale.setScalar(s);
-  board(g, w + 1, h + 1.1, 1, 0.3, M(C.film), 0, h / 2 + 0.55, 0);
-  let from = 0;
-  for (const [share, hex, look] of layers) {
-    const to = from + share * h;
-    mesh(extrude(bandShape(w, h, 0.9, from, to), d, layers.length > 1 ? 0 : 0.28), M(hex, look), 0, 0.55, 0, g);
-    from = to;
-  }
-  if (ports) {
-    for (const [px, len, hex] of [[-1.3, 0.8, C.white], [0, 1.2, C.sky], [1.3, 0.8, C.white]]) {
-      cyl(g, 0.24, 0.24, len, M(C.film), px, h + 0.9, 0, 14);
-      cyl(g, 0.36, 0.36, 0.34, M(hex), px, h + 0.9 + len, 0, 14);
-    }
-  }
+  let top = 0.55;
+  const bands = layers.map(([share, hex]) => [(top += share * 6.45), hex]);
+  const looks = { isi: layers.length > 1 ? M(C.blood, { wet: true, bands }) : M(layers[0][1]), film: M(C.film, { film: true }), las: M(C.film, { film: true }), port: M(C.film) };
+  const model = sculpt(g, 'kantong', (kind, name) => looks[kind] ?? M(name.startsWith('tutup1') ? C.sky : C.white));
+  model.scale.set(w / 5, h / 6.4, d / 1.5);
+  model.traverse((o) => {
+    if (/^(port|tutup)/.test(o.name)) o.visible = ports;
+    if (/^(film|las)/.test(o.name)) o.castShadow = false;
+  });
   if (tag) {
-    board(g, w * 0.56, h * 0.36, 0.22, 0.12, M(C.white), 0.2, h * 0.52, d / 2 + 0.04);
-    label(g, [[tag, h * 0.24]], C.white, C.blood, w * 0.46, h * 0.28, 0.2, h * 0.52, d / 2 + 0.12).rotation.z = tagTurn;
+    board(g, 2.7, 2.1, 0.22, 0.1, M(C.white), 0.1, 3.7, 0.78);
+    label(g, [[tag, 1.55]], C.white, C.blood, 2.3, 1.75, 0.1, 3.7, 0.835);
   }
-  ghost(board(g, 0.3, h * 0.42, 0.15, 0.05, M(C.white, { shadow: false }), -w / 2 + 0.62, h * 0.62, d / 2 + 0.05));
   return g;
 }
 
@@ -170,10 +177,9 @@ export function bag(parent, { w = 5, h = 6.4, d = 1.5, layers = [[1, C.blood]], 
 export function redCell(parent, r, x, y, z, rx = 0, rz = 0, hex = C.blood) {
   const g = group(parent, x, y, z);
   g.rotation.set(rx, 0, rz);
-  const half = [[0.45, 0.16], [0.62, 0.27], [0.8, 0.28], [0.94, 0.18], [1, 0]];
-  const profile = [[0, 0.12], ...half, ...half.slice(0, -1).reverse().map(([a, b]) => [a, -b]), [0, -0.12]].reverse(); // bottom first, or the faces turn inward
-  mesh(new THREE.LatheGeometry(profile.map(([a, b]) => new THREE.Vector2(a * r, b * r)), 44), M(hex), 0, 0, 0, g);
-  for (const s of [1, -1]) ghost(cyl(g, r * 0.46, r * 0.46, r * 0.02, M(C.bloodDark), 0, s * r * 0.15, 0));
+  const half = [[0.2, 0.09], [0.42, 0.16], [0.62, 0.27], [0.8, 0.29], [0.94, 0.19], [1, 0]];
+  const profile = [[0, 0.08], ...half, ...half.slice(0, -1).reverse().map(([a, b]) => [a, -b]), [0, -0.08]].reverse(); // bottom first, or the faces turn inward
+  mesh(new THREE.LatheGeometry(new THREE.SplineCurve(profile.map(([a, b]) => new THREE.Vector2(a * r, b * r))).getPoints(48), 56), M(hex), 0, 0, 0, g);
   return g;
 }
 
@@ -208,7 +214,7 @@ export function platelet(parent, r, x, y, z, spiky = false) {
 }
 
 /** A flat arrow bent along an arc in its own xy plane. */
-export function arcArrow(parent, r, a0, a1, width, hex, x, y, z, both = false) {
+export function arcArrow(parent, r, a0, a1, width, hex, x, y, z) {
   const dir = Math.sign(a1 - a0);
   const s = new THREE.Shape();
   const at = (rad, a) => [Math.cos(a) * rad, Math.sin(a) * rad];
@@ -218,7 +224,6 @@ export function arcArrow(parent, r, a0, a1, width, hex, x, y, z, both = false) {
   for (let i = 0; i <= n; i += 1) pts.push(at(r + width / 2, a0 + ((a1 - a0) * i) / n));
   pts.push(at(r + width * 1.15, a1), at(r, a1 + dir * head), at(r - width * 1.15, a1));
   for (let i = n; i >= 0; i -= 1) pts.push(at(r - width / 2, a0 + ((a1 - a0) * i) / n));
-  if (both) pts.push(at(r - width * 1.15, a0), at(r, a0 - dir * head), at(r + width * 1.15, a0));
   s.setFromPoints(pts.map((p) => new THREE.Vector2(...p)));
   return mesh(new THREE.ExtrudeGeometry(s, { depth: 0.24, bevelEnabled: false }), M(hex), x, y, z, parent);
 }
@@ -240,22 +245,23 @@ export function plant(parent, x, y, z, s = 1) {
   return g;
 }
 
-const YOU = { col: C.cobalt, hat: C.yellow };
-const CREW = [{ col: C.white, hat: C.mint }, { col: C.pink, hat: C.white }, { col: C.lilac, hat: C.white }];
+const CREW = { you: { baju: C.cobalt, topi: C.yellow }, 0: { baju: C.white, topi: C.mint }, 1: { baju: C.pink, topi: C.white }, 2: { baju: C.lilac, topi: C.white } };
+const BODY = { kulit: '#FFCBA4', celana: '#4A4468', sepatu: '#2E2A4A', sabuk: '#3A3560', mata: INK, mulut: INK };
 /**
  * A worker. who: 'you' (yellow helmet) or a crew number. `turn` 0 faces the camera side (+z).
- * arms: 'up', 'front', 'out' or 'down'. In the kit's pose the arms hang down and the body faces +x.
+ * arms: 'up', 'front', 'out' or 'down'. In the model the arms hang down and the body faces +x.
  */
-export function worker(parent, who, x, y, z, { turn = 0, arms = 'down', s = 1.35, lean = 0 } = {}) {
-  const p = person(parent, who === 'you' ? YOU : CREW[who]);
-  p.g.position.set(x, y - 0.1 * s, z);
-  p.g.scale.setScalar(s);
-  p.g.rotation.set(0, turn - Math.PI / 2, lean, 'YXZ');
+export function worker(parent, who, x, y, z, { turn = 0, arms = 'down', s = 1.55 } = {}) {
+  const g = sculpt(parent, 'pekerja', (kind) => M(CREW[who][kind] ?? BODY[kind]));
+  g.position.set(x, y, z);
+  g.scale.setScalar(s);
+  g.rotation.y = turn - Math.PI / 2;
+  const pair = ['lengan0', 'lengan1'].map((name) => g.getObjectByName(name));
   [-1, 1].forEach((side, i) => {
-    if (arms === 'up') p.arms[i].rotation.x = -side * 2.6;
-    if (arms === 'out') p.arms[i].rotation.x = -side * 1.45;
-    if (arms === 'front') p.arms[i].rotation.z = 1.5;
-    if (arms === 'down') p.arms[i].rotation.x = -side * 0.22;
+    if (arms === 'up') pair[i].rotation.x = -side * 2.6;
+    if (arms === 'out') pair[i].rotation.x = -side * 1.45;
+    if (arms === 'front') pair[i].rotation.z = 1.5;
+    if (arms === 'down') pair[i].rotation.x = -side * 0.22;
   });
-  return p;
+  return { g, arms: pair };
 }

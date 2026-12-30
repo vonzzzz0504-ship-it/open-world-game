@@ -1,26 +1,26 @@
 // Ten key stills. window.render(t) draws still number t (1 to 10), the page contract of Lemo-Opuscar's still.mjs.
 import * as THREE from 'three';
-import { Diorama, FRAME, W, H, INK, PAPER, mesh } from './memphis.js';
+import { Studio, FRAME, W, H, INK, mesh } from './studio3d.js';
 import * as K from './kit.js';
 
-const { C, M, group, ghost, slab, board, cyl, ball, tube, bar, ground, label, sign, calendar, clock, bag, redCell, claw, platelet, arcArrow, ladder, plant, worker } = K;
+const { C, M, group, ghost, extrude, slab, board, cyl, ball, tube, bar, ground, label, sign, calendar, clock, bag, redCell, claw, platelet, arcArrow, ladder, plant, worker } = K;
 
 const canvas = document.getElementById('c');
 const g2 = canvas.getContext('2d');
-const dio = new Diorama(document.getElementById('gl'), g2);
+const studio = new Studio(document.getElementById('gl'));
 
 /** Looks at `at` from azimuth `az` and height `el` (degrees), so that `wide` units fill the frame's width. */
 function aim(at, az, el, wide) {
-  const cam = dio.cam;
+  const cam = studio.cam;
   const target = new THREE.Vector3(...at);
   const a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(el);
-  const far = wide / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * ((FRAME.hw * 2) / H));
+  const far = (wide * 1.06) / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * ((FRAME.hw * 2) / H));
   cam.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(far).add(target);
   cam.lookAt(target);
   cam.aspect = W / H;
   cam.setViewOffset(W, H, 0, H / 2 - FRAME.cy, W, H);
   cam.updateMatrixWorld();
-  dio.fitShadow(target, wide * 1.15);
+  return [target, wide * 1.1];
 }
 
 const scenes = {
@@ -30,17 +30,10 @@ const scenes = {
     build(w) {
       slab(w, 17.5, 13, 2.5, 0.9, M(C.yellow));
       const y = 0.9;
-      // Glass: a solid foot and rim, a see-through wall, and the clot inside.
-      cyl(w, 3.5, 3.4, 0.5, M('#CFEAFF'), -0.6, y, 0);
-      const clot = [[0, 6.3], [1.2, 6.45], [2.2, 6.2], [2.9, 6.3], [3.5, 5.95], [3.72, 5.4], [3.3, 0.5], [0, 0.5]].map(([a, b]) => new THREE.Vector2(a, b));
+      const clot = [[0, 6.3], [1.2, 6.45], [2.2, 6.2], [2.9, 6.3], [3.35, 6], [3.58, 5.4], [3.3, 0.62], [0, 0.62]].map(([a, b]) => new THREE.Vector2(a, b));
       mesh(new THREE.LatheGeometry(new THREE.SplineCurve(clot.slice(0, 6)).getPoints(40).concat(clot.slice(6)).reverse(), 56), M(C.blood), -0.6, y, 0, w);
-      const wall = ghost(mesh(new THREE.CylinderGeometry(4.05, 3.5, 9, 64, 1, true).translate(0, 4.5, 0), M('#E6F6FF', { alpha: 0.4, shadow: false }), -0.6, y, 0, w));
-      wall.material.side = THREE.BackSide; // only the far half, so the clot keeps its red
-      wall.receiveShadow = false;
-      mesh(new THREE.TorusGeometry(4.05, 0.15, 12, 72).rotateX(Math.PI / 2), M(C.white), -0.6, y + 9, 0, w);
-      for (const [turn, len, low] of [[0.02, 0.13, 1.4], [0.24, 0.05, 2.2]]) {
-        ghost(mesh(new THREE.CylinderGeometry(4.03, 3.62, 6.6, 6, 1, true, turn - 0.42, len).translate(0, 3.3 + low, 0), M(C.white, { alpha: 0.85, shadow: false }), -0.6, y, 0, w));
-      }
+      const glass = [[0, 0], [3.3, 0], [3.5, 0.2], [4.05, 8.9], [3.98, 9.05], [3.88, 8.9], [3.37, 0.6], [0, 0.5]].map(([a, b]) => new THREE.Vector2(a, b));
+      ghost(mesh(new THREE.LatheGeometry(glass, 72), M('#F4FCFF', { clear: true }), -0.6, y, 0, w));
       // The spoon stands up by itself: nothing liquid could hold it.
       const spoon = group(w, -2.2, y + 5.2, -0.9);
       spoon.rotation.z = 0.12;
@@ -65,8 +58,8 @@ const scenes = {
       const y = 0.9;
       const film = K.roundRect(14.4, 13, 2);
       film.holes.push(K.roundRect(12.8, 11.4, 1.5));
-      mesh(new THREE.ExtrudeGeometry(film, { depth: 3.6, bevelEnabled: false, curveSegments: 12 }), M(C.film), 0, y + 6.5, -1.8, w);
-      board(w, 13, 11.6, 1.5, 0.4, M(C.bloodPale), 0, y + 6.5, -1.5);
+      mesh(extrude(film, 2.6), M(C.film), 0, y + 6.5, 0, w);
+      board(w, 13, 11.6, 1.5, 0.4, M('#FF9AA5', { wet: true }), 0, y + 6.5, -1.05);
       for (const [x, yy, r, rx, rz] of [[-3.7, 3.1, 1.35, 1.1, 0.3], [0.4, 10.3, 1.35, 1.15, -0.35], [4.3, 9.6, 1.2, 1, 0.4], [1.2, 3, 1.25, 1.2, -0.2], [-0.9, 6.7, 1.45, 1.05, 0.25], [-4.9, 7, 1.05, 1.2, -0.4]]) redCell(w, r, x, yy + y - 0.4, 0, rx, rz);
       for (const [x, yy, turn, held, s] of [[-3.9, 9.9, 0.5, true, 1.15], [3.4, 5.5, 2.7, true, 1.2], [-1.6, 3.6, -0.6, true, 0.95], [4.4, 2.9, 1.8, true, 0.95], [1.9, 7.8, 0.2, true, 0.95]]) claw(w, x, yy, 0.9, turn, held, s);
       ball(w, 0.52, M(C.cobalt), -2.2, 8.6, 1);
@@ -92,7 +85,7 @@ const scenes = {
       slab(w, 18.5, 12, 2.4, 0.9, M('#FFB3D1'));
       const y = 0.9;
       const half = new THREE.Shape().absarc(0, 0, 2.3, 0, Math.PI, false);
-      mesh(new THREE.ExtrudeGeometry(half, { depth: 4, bevelEnabled: false, curveSegments: 32 }), M(C.cobalt), 0, y, -2, w);
+      mesh(extrude(half, 4).translate(0, 0, 4 / 2), M(C.cobalt), 0, y, -2, w);
       const deck = group(w, 0, y + 2.45, 0);
       deck.rotation.z = 0.17;
       slab(deck, 16.4, 6, 1, 0.55, M(C.yellow));
@@ -155,18 +148,17 @@ const scenes = {
       for (let row = 0; row < 4; row += 1) {
         const shelf = 0.8 + row * 3.15;
         if (row) slab(f, 9.6, 4.2, 0.1, 0.22, M(C.white), 0, shelf - 0.22, -0.1);
-        for (let i = 0; i < 4; i += 1) if (!(row === 2 && i === 3)) bag(f, { s: 0.34, tag: tags[row], x: -3.6 + i * 2.4, y: shelf, z: 0.5, ry: 0.06 });
+        for (let i = 0; i < 4; i += 1) if (!(row === 2 && i === 3)) bag(f, { s: 0.295, tag: tags[row], x: -3.6 + i * 2.4, y: shelf, z: 0.5, ry: 0.06 });
       }
       const door = group(f, 5.5, 0.8, 2.4, -1.95);
-      const glass = ghost(board(door, 10.2, 12.4, 0.3, 0.12, M('#E9F8FF', { alpha: 0.3, shadow: false }), -5.2, 6.4, 0));
-      glass.receiveShadow = false;
+      ghost(board(door, 10.2, 12.4, 0.3, 0.12, M('#EFFAFF', { clear: true }), -5.2, 6.4, 0));
       const frame = K.roundRect(10.6, 12.8, 0.4);
       frame.holes.push(K.roundRect(9.6, 11.8, 0.3));
-      mesh(new THREE.ExtrudeGeometry(frame, { depth: 0.36, bevelEnabled: false }), M(C.white), -5.3, 6.4, -0.18, door);
+      mesh(extrude(frame, 0.36).translate(0, 0, 0.36 / 2), M(C.white), -5.3, 6.4, -0.18, door);
       // The you-worker brings the missing bag.
       ladder(w, 7.4, 3.5, y, 4.1, 0, 0.16);
       worker(w, 'you', 3.5, y + 4.6, 3.75, { arms: 'front', turn: Math.PI });
-      bag(w, { s: 0.34, tag: 'B', x: 3.4, y: y + 6.8, z: 2.6 });
+      bag(w, { s: 0.33, tag: 'B', x: 3.4, y: y + 6.8, z: 2.6 });
       calendar(w, 35, C.pink, { post: 1.5, x: -6.9, y, z: 3, ry: 0.35 });
       worker(w, 0, -3.6, y, 4.2, { turn: 0.2, arms: 'up' });
     },
@@ -176,15 +168,15 @@ const scenes = {
     title: 'Trombosit nggak tahan dingin', line: 'Begitu keluar dari kulkas, umurnya di tubuh pasien jadi pendek.', data: 'umur di tubuh: dingin 2–4 hari, suhu ruang 7–9 hari',
     calls: [['tukang tambal luka', [-4.9, 4.1, -2.6], [0, 0.62]]],
     build(w) {
-      const cold = mesh(new THREE.PlaneGeometry(200, 400).rotateX(-Math.PI / 2), M('#BFEBFF'), 100, 0.02, 0, w);
-      ghost(cold);
+      const cold = mesh(new THREE.PlaneGeometry(200, 400).rotateX(-Math.PI / 2), M('#BFEBFF'), 100, 0.16, 0, w);
+      ghost(cold).material.fog = false; // the haze has the warm side's colour
       slab(w, 9, 14, 1.6, 0.9, M(C.peach), -4.9, 0, 0);
       slab(w, 9, 14, 1.6, 0.9, M(C.sky), 4.9, 0, 0);
       const y = 0.9;
       // A torn vessel wall, patched by healthy platelets.
       const wall = K.roundRect(8, 7.4, 0.8);
       wall.holes.push(new THREE.Path().absellipse(0, 0.3, 2.25, 1.9, 0, Math.PI * 2));
-      mesh(new THREE.ExtrudeGeometry(wall, { depth: 1.2, bevelEnabled: false, curveSegments: 20 }), M(C.pink), -4.9, y + 3.7, -4.2, w);
+      mesh(extrude(wall, 1.2).translate(0, 0, 1.2 / 2), M(C.pink), -4.9, y + 3.7, -4.2, w);
       for (const [dx, dy] of [[-1.3, 0.7], [0, 1.2], [1.3, 0.7], [-1.4, -0.4], [0.1, 0.1], [1.4, -0.4], [-0.6, -1], [0.7, -1]]) {
         const p = platelet(w, 0.98, -4.9 + dx, y + 4 + dy, -3.2 + Math.abs(dx) * -0.1);
         p.rotation.x = Math.PI / 2 - 0.15;
@@ -226,7 +218,7 @@ const scenes = {
         for (const s of [-0.75, 0.75]) bar(swing, [s, 0, 0], [s, -2.7, 0], 0.07, M(INK));
         bag(swing, { s: 0.42, y: -5.8, tag: '', layers: spun, ports: false });
       }
-      for (const [a, r] of [[0.5, 8.4], [2.6, 8.4], [4.7, 8.4]]) ghost(mesh(new THREE.TorusGeometry(r, 0.13, 8, 40, 1).rotateX(Math.PI / 2).rotateY(a), M(C.white, { shadow: false }), 0, 5.6, 0, ride));
+      for (const [a, r] of [[0.5, 8.4], [2.6, 8.4], [4.7, 8.4]]) ghost(mesh(new THREE.TorusGeometry(r, 0.13, 8, 40, 1).rotateX(Math.PI / 2).rotateY(a), M(C.white), 0, 5.6, 0, ride));
       bag(w, { s: 0.98, x: 6.3, y, z: 4.4, ry: 0.15, tag: '', layers: spun });
       const box = group(w, -7.6, y, 4.4, 0.4);
       slab(box, 2, 1.5, 0.2, 2.1, M(C.cobalt));
@@ -252,14 +244,14 @@ const scenes = {
         for (let i = 0; i < 3; i += 1) {
           const flat = group(tray, -3.3 + i * 3.3, 0.4, -2.3); // ports to the front
           flat.rotation.set(-Math.PI / 2, 0, Math.PI);
-          bag(flat, { s: 0.58, tag: 'AOB'[(i + row) % 3], tagTurn: Math.PI, z: 0.42, layers: [[1, C.platelet, { shadow: false }]] });
+          bag(flat, { s: 0.58, tag: '', z: 0.42, layers: [[1, C.platelet]] });
         }
         for (const s of [-1, 1]) {
           const a = new THREE.Shape().moveTo(0, 0.6).lineTo(s * 1.05, 0).lineTo(0, -0.6).lineTo(0, 0.6);
-          mesh(new THREE.ExtrudeGeometry(a, { depth: 0.25, bevelEnabled: false }), M(C.white), s * 7 + (row % 2 ? -0.3 : 0.3), 2.5 + row * 3.1, 2.5, r);
+          mesh(extrude(a, 0.25).translate(0, 0, 0.25 / 2), M(C.white), s * 7 + (row % 2 ? -0.3 : 0.3), 2.5 + row * 3.1, 2.5, r);
         }
       }
-      sign(w, [['22 °C', 1.4]], { w: 5.2, h: 2.2, bg: C.yellow, post: 0, x: 0.4, y: y + 12.3, z: 0.6 });
+      sign(w, [['22 °C', 1.4]], { w: 5.2, h: 2.2, bg: C.yellow, post: 0, x: 0.4, y: y + 11.95, z: 0.6 });
       calendar(w, 5, C.lilac, { post: 0.8, x: 6.6, y, z: 4.4, ry: -0.05 });
       worker(w, 'you', -3.4, y, 4.3, { arms: 'up', turn: 0.2 });
       worker(w, 2, -0.6, y, 4.5, { arms: 'out', turn: 0.35 });
@@ -273,14 +265,13 @@ const scenes = {
       const y = 0.9;
       for (const [x, hex] of [[-4.5, C.blood], [4.5, '#FFC2C9']]) {
         mesh(new THREE.TorusGeometry(3.45, 0.22, 12, 72).rotateX(Math.PI / 2), M(C.sky), x, y + 0.1, 1.2, w);
-        cyl(w, 3.3, 3.3, 0.24, M(hex), x, y, 1.2, 72);
+        ball(w, 3.3, M(hex), x, y + 0.1, 1.2, 0.09);
       }
       const clumps = [[0, 0, 0.95], [1.5, 0.5, 0.7], [-1.4, 0.7, 0.8], [0.5, 1.8, 0.72], [-0.9, -1.6, 0.75], [1.3, -1.4, 0.8], [2.4, -0.4, 0.45], [-2.4, -0.4, 0.5], [-1, 2.2, 0.45], [2, 1.7, 0.42], [0.2, -2.5, 0.42]];
       for (const [dx, dz, r] of clumps) {
         ball(w, r, M(C.bloodDark), 4.5 + dx, y + 0.24, 1.2 + dz, 0.55);
         ball(w, r * 0.7, M(C.blood), 4.5 + dx + r * 0.6, y + 0.24, 1.2 + dz + r * 0.35, 0.5);
       }
-      for (const [x, z, r] of [[-5.9, -0.3, 0.5], [-5, -0.75, 0.26]]) ghost(mesh(new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2), M(C.white, { shadow: false }), x, y + 0.26, z, w));
       // Two samples, one dropper over each ring.
       for (const [x, hex, text, bg] of [[-1.7, C.blood, 'DONOR', C.pink], [1.7, C.plasma, 'PASIEN', C.yellow]]) {
         cyl(w, 1.1, 1.1, 3.4, M(hex), x, y, -4, 32);
@@ -291,7 +282,7 @@ const scenes = {
       for (const x of [-4.5, 4.5]) {
         const d = group(w, x, y + 3.1, 0.4);
         d.rotation.z = x < 0 ? 0.16 : -0.16;
-        cyl(d, 0.42, 0.12, 2.9, M('#E9F8FF'), 0, 0, 0, 20);
+        cyl(d, 0.42, 0.12, 2.9, M(C.film, { film: true }), 0, 0, 0, 20);
         cyl(d, 0.3, 0.16, 1.2, M(C.blood), 0, 0.05, 0.16, 20);
         ball(d, 0.85, M(C.cobalt), 0, 3.6, 0, 1.25);
         ball(w, 0.26, M(C.blood), x, y + 2.2, 0.5, 1.4);
@@ -300,7 +291,7 @@ const scenes = {
         const g = group(w, x, y, -4.2);
         cyl(g, 0.16, 0.16, 5.4, M(C.steel), 0, 0, -0.1, 12);
         mesh(new THREE.CylinderGeometry(1.55, 1.55, 0.4, 48).rotateX(Math.PI / 2), M(hex), 0, 6.6, 0, g);
-        for (const line of pts) for (let i = 1; i < line.length; i += 1) ghost(bar(g, [...line[i - 1], 0.25], [...line[i], 0.25], 0.17, M(C.white, { shadow: false })));
+        for (const line of pts) for (let i = 1; i < line.length; i += 1) ghost(bar(g, [...line[i - 1], 0.25], [...line[i], 0.25], 0.17, M(C.white)));
       };
       mark(-6.7, C.green, [[[-0.75, 6.6], [-0.2, 6], [0.8, 7.25]]]);
       mark(6.7, INK, [[[-0.6, 6], [0.6, 7.2]], [[-0.6, 7.2], [0.6, 6]]]);
@@ -339,7 +330,7 @@ const scenes = {
       const kinds = [[C.blood, C.pink], [C.plasma, C.mint], [C.platelet, C.lilac]];
       kinds.forEach(([hex, cover], i) => {
         const x = (i - 1) * 6.1;
-        tube(w, [[3.2, y + 0.02, -2.4], [x * 0.35 + 1.6, y + 0.02, -0.7], [x, y + 0.02, 1.4], [x, y + 0.02, 3.2]], 0.3, M(hex, { shadow: false })).castShadow = false;
+        tube(w, [[3.2, y + 0.02, -2.4], [x * 0.35 + 1.6, y + 0.02, -0.7], [x, y + 0.02, 1.4], [x, y + 0.02, 3.2]], 0.3, M(hex)).castShadow = false;
         const b = group(w, x, y, 6.2);
         slab(b, 3.6, 5.4, 0.5, 0.9, M(C.white), 0, 0.5, 0);
         slab(b, 3.7, 3.4, 0.4, 0.5, M(cover), 0, 1.35, 1.05);
@@ -369,43 +360,24 @@ function type({ title, line, data }) {
   g2.textAlign = 'center';
   g2.textBaseline = 'alphabetic';
   const x = FRAME.cx, y = FRAME.cy + FRAME.hh + 46;
-  g2.fillStyle = C.yellow;
-  g2.beginPath();
-  g2.arc(x - 44, y, 10, 0, 7);
-  g2.fill();
-  g2.fillStyle = C.pink;
-  g2.beginPath();
-  g2.moveTo(x - 12, y + 9);
-  g2.lineTo(x, y - 12);
-  g2.lineTo(x + 12, y + 9);
-  g2.fill();
-  g2.strokeStyle = C.cobalt;
-  g2.lineWidth = 4.5;
-  g2.lineCap = g2.lineJoin = 'round';
-  g2.beginPath();
-  g2.moveTo(x + 30, y + 2);
-  g2.lineTo(x + 38, y - 7);
-  g2.lineTo(x + 47, y + 7);
-  g2.lineTo(x + 56, y - 2);
-  g2.stroke();
   g2.fillStyle = INK;
   g2.font = '800 62px IT';
   g2.fillText(title, x, y + 82);
-  g2.fillStyle = '#55516F';
+  g2.fillStyle = '#35305C';
   g2.font = '500 38px IT';
   const count = wrap(line, 880).length;
   let max = 880;
   while (wrap(line, max - 10).length === count) max -= 10; // even line lengths, no lone last word
   const lines = wrap(line, max);
   lines.forEach((text, i) => g2.fillText(text, x, y + 142 + i * 48));
-  g2.fillStyle = '#77738F';
+  g2.fillStyle = '#4A4570';
   g2.font = '500 25px PM';
   g2.fillText(data, x, y + 142 + lines.length * 48 + 4);
 }
 
 /** A pill label at `at`; with an offset, it is joined to the point by a line. */
 function callout(text, at, [dx, dy] = [0, 0]) {
-  const p = new THREE.Vector3(...at).project(dio.cam);
+  const p = new THREE.Vector3(...at).project(studio.cam);
   const x = ((p.x + 1) / 2) * W, y = ((1 - p.y) / 2) * H;
   g2.font = '600 32px IT';
   const w = g2.measureText(text).width + 48, h = 58;
@@ -436,14 +408,11 @@ window.render = (t) => {
   if (!scene) throw new Error(`no still ${t}`);
   world?.traverse((o) => o.geometry?.dispose());
   world?.removeFromParent();
-  world = group(dio.scene);
-  dio.scene.background = new THREE.Color(scene.sky);
+  world = group(studio.scene);
   ground(world, scene.sky);
   scene.build(world);
-  aim(...scene.view);
-  g2.fillStyle = PAPER;
-  g2.fillRect(0, 0, W, H);
-  dio.render(0, 0);
+  studio.render(...aim(...scene.view), scene.sky);
+  g2.drawImage(studio.r.domElement, 0, 0);
   for (const call of scene.calls ?? []) callout(...call);
   type(scene);
 };

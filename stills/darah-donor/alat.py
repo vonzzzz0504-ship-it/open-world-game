@@ -485,10 +485,26 @@ def camera(at, to, lens=60, focus=None, fstop=4.0):
     bpy.context.scene.camera = ob
 
 
+def graphics_card():
+    """Turns on the NVIDIA cards and returns their kind, or None to stay on the processor."""
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    for kind in ("OPTIX", "CUDA"):
+        try:
+            cards = [d for d in prefs.get_devices_for_type(kind) if d.type == kind]
+        except ValueError:  # this build has no support for it
+            continue
+        if cards:
+            prefs.compute_device_type = kind
+            for d in prefs.devices:
+                d.use = d.type == kind
+            return kind
+
+
 def shoot(path, samples, scale=1.0, exposure=0.0):
     s = bpy.context.scene
     s.render.engine = "CYCLES"
     c = s.cycles
+    c.device = "GPU" if graphics_card() else "CPU"
     c.samples, c.adaptive_threshold, c.use_denoising, c.denoiser = samples, 0.02, True, "OPENIMAGEDENOISE"
     c.max_bounces, c.transmission_bounces, c.transparent_max_bounces, c.glossy_bounces = 16, 16, 96, 5  # rows of clear bags need the 96
     c.caustics_reflective = c.caustics_refractive = False

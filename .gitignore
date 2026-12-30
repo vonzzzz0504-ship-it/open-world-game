@@ -3,3 +3,4 @@ node_modules/
 .makefun/bundle/
 *.log
 stills/preview-*.png
+__pycache__/
